@@ -1,12 +1,13 @@
 import speech_recognition as sr
 import logging
 import argparse
-import sys
 
 # Setup logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
 def recognize_audio(file_path=None, use_cloud=False, cloud_key=None):
+    if use_cloud and not cloud_key:
+        raise ValueError('Google Cloud mode requires a credentials file')
     recognizer = sr.Recognizer()
 
     # Use microphone if no file provided
@@ -20,7 +21,6 @@ def recognize_audio(file_path=None, use_cloud=False, cloud_key=None):
     else:
         with sr.AudioFile(file_path) as source:
             logging.info(f"Loading audio file: {file_path}")
-            recognizer.adjust_for_ambient_noise(source)
             audio = recognizer.record(source)
 
     try:
@@ -46,9 +46,11 @@ if __name__ == "__main__":
     parser.add_argument('--cloud_key', type=str, help='Path to Google Cloud credentials JSON')
     args = parser.parse_args()
 
+    if args.cloud and not args.cloud_key:
+        parser.error('--cloud requires --cloud_key')
     cloud_key = None
     if args.cloud and args.cloud_key:
-        with open(args.cloud_key, 'r') as f:
+        with open(args.cloud_key, 'r', encoding='utf-8') as f:
             cloud_key = f.read()
 
     recognize_audio(file_path=args.file, use_cloud=args.cloud, cloud_key=cloud_key)
